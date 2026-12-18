@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>共轴双圆线圈的间距与剩余场</title>
+<style>
+:root{--font-size-base:16px;--foreground:#14263f;--muted-foreground:#53687d;--viz-series-1:#12568b}
+body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:clamp(14px,3.4vw,36px);max-width:780px;color:var(--foreground)}
+h1{margin:0;font-size:clamp(22px,4vw,28px)}
+p{margin:.45em 0;color:var(--muted-foreground)}
+button,input{font:inherit;color:inherit;accent-color:var(--viz-series-1);cursor:pointer}
+button{padding:5px 12px;border:1px solid #a8bbc9;border-radius:5px;background:#fff}
+button[aria-pressed=true]{background:#154f79;color:white;border-color:#154f79}
+.viz-row{display:flex;gap:8px;flex-wrap:wrap}
+.viz-controls{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.form-range{display:block;width:100%;margin:7px 0}
+.tabular-nums{font-variant-numeric:tabular-nums}
+.text-small{font-size:13px}
+.text-muted{color:var(--muted-foreground)}
+.fieldbox{background:#f5f9fc;border-block:1px solid #dae4ed;padding:12px}
+#wh-res{padding-block:12px;border-block:1px solid #d3dee7;font-weight:600}
+footer{margin-top:12px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="helm-window">
+  <style>
+    #helm-window {display:grid;gap:calc(var(--font-size-base)*.72); min-width:0}
+    #helm-window .fieldbox {min-width:0}
+    #helm-window .w-plot {display:block;width:100%;color:var(--foreground);overflow:visible}
+    #helm-window .w-plot text {fill:currentColor}
+    #helm-window .w-plot .faint {fill:var(--muted-foreground)}
+    #helm-window .w-plot .edge {stroke:var(--muted-foreground);stroke-width:1}
+    #helm-window .w-plot .sample {fill:var(--viz-series-1);fill-opacity:.09;stroke:var(--viz-series-1);stroke-width:1}
+    #helm-window .w-plot .rod {stroke:var(--viz-series-1);stroke-width:5;stroke-opacity:.34;stroke-linecap:round}
+    #helm-window .w-plot .arr {fill:none;stroke:var(--viz-series-1);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+    #helm-window .w-plot .em {fill:var(--viz-series-1)}
+    #helm-window .brief {display:flex; flex-wrap:wrap; gap:calc(var(--font-size-base)*.6);justify-content:space-between}
+  </style>
+  <header><h1>样品截面内的剩余磁场</h1>
+  <p>选择样品，比较经典间距和最优间距下的剩余场。每次调距后，电流都重新标定到中心恰好补偿。</p></header>
+  <div class="viz-row" aria-label="样品预设">
+    <button class="btn" type="button" id="wh-stick">轴向细棒</button>
+    <button class="btn" type="button" id="wh-disk">薄圆片</button>
+    <button class="btn" type="button" id="wh-solid">圆柱样品</button>
+  </div>
+  <div class="viz-controls">
+    <label class="form-label"><span>半径 a/R　<output class="tabular-nums" id="wh-ra">0.20</output></span>
+      <input class="form-range" id="wh-a" type="range" min="0" max="0.4" step="0.01" value="0.2" aria-label="半径与线圈半径之比">
+    </label>
+    <label class="form-label"><span>半高 h/R　<output class="tabular-nums" id="wh-rh">0.23</output></span>
+      <input class="form-range" id="wh-h" type="range" min="0" max="0.4" step="0.01" value="0.23" aria-label="半高与线圈半径之比">
+    </label>
+  </div>
+  <div class="fieldbox">
+    <svg class="w-plot text-small tabular-nums" id="wh-plot" role="img" aria-label="过线圈轴的截面，箭头表示剩余场，阴影为样品。"></svg>
+  </div>
+  <div class="brief text-small text-muted"><span>箭长按场强的平方根缩放，每幅图单独归一化</span><span>中心精确抵消</span></div>
+  <label class="form-label">线圈间距 d/R　<output class="tabular-nums" id="wh-rd">1.00000</output>
+    <input class="form-range" id="wh-d" aria-label="间距与半径之比" type="range" min="0.9" max="1.1" step="0.00001" value="1">
+  </label>
+  <div class="viz-row">
+    <button class="btn tabular-nums" id="wh-one" type="button">经典 1.00000</button>
+    <button class="btn tabular-nums" id="wh-full" type="button">全场最优</button>
+    <button class="btn tabular-nums" id="wh-ax" type="button">仅轴向最优</button>
+  </div>
+  <div class="brief tabular-nums" aria-live="polite" id="wh-res"></div>
+  <script>
+  (()=>{
+    const box = document.getElementById('helm-window');
+    const el=k=>box.querySelector('#wh-'+k);
+    const plot=el('plot'), aIn=el('a'), hIn=el('h'), dIn=el('d');
+    const cq=Array.from({length:20},(_,i)=>Math.cos(Math.PI*(i+.5)/20));
+    const glx=[.0198550717512319,.101666761293187,.237233795041836,.408282678752175,.591717321247825,.762766204958164,.898333238706813,.980144928248768];
+    const glw=[.0506142681451881,.111190517226687,.156853322938944,.181341891689181,.181341891689181,.156853322938944,.111190517226687,.0506142681451881];
+    // 坐标与间距已除以线圈半径 R，场以中心处线圈场为单位。
+    function delta(z,r,s){
+      const zp=z+s/2,zm=z-s/2,n=(1+s*s/4)**1.5/(2*cq.length);
+      let u=0,v=0;
+      for(const c of cq){
+        const l=1+r*r-2*r*c,p=l+zp*zp,m=l+zm*zm;
+        const ip=1/(p*Math.sqrt(p)),im=1/(m*Math.sqrt(m));
+        u+=(1-r*c)*(ip+im);
+        v+=c*(zp*ip+zm*im);
+      }
+      return [n*u-1,n*v];
+    }
+    // 以半径的平方为径向积分变量，使权重对应体积平均。
+    function mean(a,h,s,onlyZ){
+      let sum=0;
+      for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+        const [u,v]=delta(h*glx[i],a*Math.sqrt(glx[j]),s);
+        sum+=glw[i]*glw[j]*(u*u+(onlyZ?0:v*v));
+      }
+      return sum;
+    }
+    function best(a,h,onlyZ){
+      let L=.9,H=1.1;
+      const r=(Math.sqrt(5)-1)/2,f=s=>mean(a,h,s,onlyZ);
+      let p=H-r*(H-L),q=L+r*(H-L),P=f(p),Q=f(q);
+      for(let i=0;i<34;i++){
+        if(P<Q) {H=q;q=p;Q=P;p=H-r*(H-L);P=f(p)}
+        else {L=p;p=q;P=Q;q=L+r*(H-L);Q=f(q)}
+      }
+      return +((L+H)/2).toFixed(5);
+    }
+    let a=.2,h=.23,d=1,full=1,ax=1;
+    function draw(){
+      const W=Math.round(plot.parentElement.getBoundingClientRect().width);
+      if(W<100)return;
+      const sc=Math.min((W-54)/1.2,348),X=W/2,Y=30+.40*sc,H=Y*2+8;
+      plot.setAttribute('viewBox','0 0 '+W+' '+H);
+      plot.setAttribute('height',String(H));
+      const left=X-d*sc/2,right=X+d*sc/2,top=Y-a*sc,bot=Y+a*sc;
+      const line=(x,y,u,v,cl='edge',opts='')=>'<line class="'+cl+'" x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" '+opts+'/>';
+      const text=(x,y,t,cl='')=>'<text x="'+x+'" y="'+y+'" class="'+cl+'" text-anchor="middle">'+t+'</text>';
+      let out=text(X,14,'径向')+text(right+16,Y+4,'z')+text(left,H-5,'线圈面')+text(right,H-5,'线圈面');
+      out+=line(left,20,left,H-23,'edge','stroke-dasharray="4 4"')+line(right,20,right,H-23,'edge','stroke-dasharray="4 4"');
+      out+=line(left-8,Y,right+8,Y,'edge','opacity=".34"')+line(X,20,X,H-24,'edge','opacity=".34"');
+      if(a&&h) out+='<rect class="sample" x="'+(X-h*sc)+'" y="'+top+'" width="'+2*h*sc+'" height="'+2*a*sc+'"/>';
+      else out+=line(X-h*sc,bot,X+h*sc,top,'rod');
+      const marks=[];
+      const nz=h?Math.max(1,Math.round(h*sc/20)):0,nr=a?Math.max(1,Math.round(a*sc/20)):0;
+      const grid=(n,i)=>n?i/n:0;
+      let mag=0;
+      for(let i=-nz;i<=nz;i++)for(let j=-nr;j<=nr;j++){
+        if(!i&&!j) continue;
+        const z=h*grid(nz,i),r=a*grid(nr,j);
+        const [u,v]=delta(z,r,d);
+        const norm=Math.hypot(u,v);
+        mag=Math.max(mag,norm);
+        marks.push([X+z*sc,Y-r*sc,u,-v,norm]);
+      }
+      const len=Math.min(18,h&&h*sc>11?h*sc/nz*.87:18,a&&a*sc>11?a*sc/nr*.87:18);
+      for(const [x,y,u,v,m] of marks){
+        if(m===0||m<mag*1e-6)continue;
+        const l=len*Math.sqrt(m/mag),b=l*.5,k=Math.min(3.8,b*.77);
+        const rot=180/Math.PI*Math.atan2(v,u);
+        out+='<path class="arr" transform="translate('+x+' '+y+') rotate('+rot+')" d="M '+(-b)+' 0 H '+b+' M '+(b-k)+' '+(-k*.65)+' L '+b+' 0 '+(b-k)+' '+(k*.65)+'"/>';
+      }
+      out+='<circle cx="'+X+'" cy="'+Y+'" r="2.3" class="em"/>';
+      plot.innerHTML=out;
+      plot.setAttribute('aria-label','轴向 z 水平，线圈平面的间距为 '+d.toFixed(5)+' 倍线圈半径。样品内箭头表示剩余场方向，长度按剩余场大小的平方根缩放。');
+    }
+    function update(reopt){
+      a=+aIn.value;h=+hIn.value;d=+dIn.value;
+      if(a===0&&h===0){hIn.value='0.01';h=.01}
+      if(reopt){
+        full=best(a,h,false);ax=a&&h?best(a,h,true):full;
+        el('full').textContent=(a&&h?'全场最优 ':'最优 ')+full.toFixed(5);
+        el('ax').textContent='仅轴向最优 '+ax.toFixed(5);
+        el('ax').hidden=!a||!h;
+      }
+      for(const [key,val] of [['one',1],['full',full],['ax',ax]])el(key).setAttribute('aria-pressed',String(d===val));
+      for(const [key,match] of [['stick',!a],['disk',!h],['solid',a*h>0]])el(key).setAttribute('aria-pressed',String(match));
+      el('ra').textContent=a.toFixed(2);el('rh').textContent=h.toFixed(2);el('rd').textContent=d.toFixed(5);
+      const rms=Math.sqrt(mean(a,h,d,false)),orig=Math.sqrt(mean(a,h,1,false));
+      const change=100*(rms/orig-1);
+      el('res').innerHTML='<span>全场相对均方根残差　'+(rms*1e6).toLocaleString('zh-CN',{maximumFractionDigits:rms<.00001?4:1})+' ppm</span><span>较经典间距　'+(change>0.005?'+':'')+(Math.abs(change)<.005?0:change).toFixed(2)+'%</span>';
+      draw();
+    }
+    function preset(x,y){
+      aIn.value=x;hIn.value=y;dIn.value=1;update(true);
+    }
+    el('stick').onclick=()=>preset(0,.30);
+    el('disk').onclick=()=>preset(.30,0);
+    el('solid').onclick=()=>preset(.20,.23);
+    for(const k of ['one','full','ax'])el(k).onclick=()=>{
+      dIn.value=k==='one'?1:k==='full'?full:ax;update(false)
+    };
+    for(const c of [aIn,hIn,dIn]){
+      c.oninput=()=>{
+        if(+aIn.value===0&&+hIn.value===0)c.value=.01;
+        update(c!==dIn)
+      };
+    }
+    preset(0,.30);
+    new ResizeObserver(draw).observe(plot.parentElement);
+  })();
+  </script>
+</div>
+<footer>
+<p>细棒半长和圆片半径预设为 0.30 R。轴向、径向坐标都以线圈半径 R 为单位。搜索范围为 0.90 ≤ d/R ≤ 1.10。</p>
+<p>本页采用简化圆环求积，圆柱是扩展算例。论文定量结果见<a href="../paper.pdf">正文</a>及<a href="../matlab/results/sizes.csv">数值表</a>。</p>
+</footer>
+</body>
+</html>

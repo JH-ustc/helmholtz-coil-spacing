@@ -1,0 +1,35 @@
+# Local build products
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.xdv
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+/paper/main.pdf
+/paper/plots/results/*.pdf
+/matlab/results/*.mat
+/matlab/results/*.png
+/matlab/results/*.fig
+/matlab/results/*.pdf
+/matlab/results/minimax_profiles.csv
+
+# Editor, environment and machine files
+*.asv
+*.m~
+*.pyc
+__pycache__/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.zip
+.env*
+*.lic
+license.dat
+*.pem
+*.key

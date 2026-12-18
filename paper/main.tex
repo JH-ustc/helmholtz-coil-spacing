@@ -1,0 +1,446 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% XeLaTeX -> BibTeX -> XeLaTeX -> XeLaTeX，或在此目录运行 tectonic main.tex
+\documentclass[UTF8,a4paper,zihao=5,fontset=none,punct=quanjiao]{ctexart}
+\usepackage[left=25mm,right=25mm,top=25mm,bottom=24mm,
+            headheight=15pt,headsep=7mm,footskip=11mm]{geometry}
+\usepackage{amsmath,amsthm,unicode-math}
+\usepackage{graphicx,booktabs,caption,placeins,fancyhdr,needspace}
+\usepackage{gbt7714}
+\usepackage[unicode,hidelinks,bookmarksnumbered=true]{hyperref}
+\usepackage{bookmark}
+\graphicspath{{figures/}}
+
+% 元数据。署名可填写为 \author{姓名\qquad 学号}，留空则不排印该行。
+\title{磁场补偿中样品形状对共轴双圆线圈最优间距的影响}
+\author{}
+\date{}
+
+% Windows 使用宋体与黑体。其他平台自动回退到 TeX 发行版内的 Fandol。
+\IfFontExistsTF{SimSun}{\ctexset{fontset=windows}}{\ctexset{fontset=fandol}}
+\setmainfont{texgyretermes-regular.otf}[
+  BoldFont=texgyretermes-bold.otf, ItalicFont=texgyretermes-italic.otf,
+  BoldItalicFont=texgyretermes-bolditalic.otf]
+\setmathfont{texgyretermes-math.otf}
+\linespread{1.32}
+\setlength{\parindent}{2\ccwd}
+\setlength{\parskip}{1pt plus .4pt minus .4pt}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=8000
+\widowpenalty=8000
+\displaywidowpenalty=8000
+\raggedbottom
+\ctexset{
+  section = {
+    format = \raggedright\bfseries\zihao{4}, aftername = \quad,
+    beforeskip = 12pt plus 2pt minus 2pt, afterskip = 5pt plus 1pt, afterindent = true
+  },
+  subsection = {
+    format = \raggedright\bfseries\zihao{-4}, aftername = \quad,
+    beforeskip = 8pt plus 2pt minus 2pt, afterskip = 3pt, afterindent = true
+  }
+}
+
+% 标题、页眉与页码。
+\makeatletter
+\hypersetup{pdftitle={\@title},pdfsubject={电磁学小论文},
+  pdfkeywords={亥姆霍兹线圈, 磁场补偿, 离轴展开, 均方根残差, 极小极大}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\zihao{-5}电磁学小论文}
+\fancyhead[R]{\zihao{-5}\@title}
+\fancyfoot[C]{\zihao{-5}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\maketitle}{%
+  \thispagestyle{plain}
+  \begin{center}
+    {\heiti\zihao{-2}\@title\par}\vspace{6pt}
+    \ifx\@author\@empty\else
+      {\zihao{-4}\@author\par}
+    \fi
+  \end{center}}
+\renewenvironment{abstract}{%
+  \begin{list}{}{\setlength{\leftmargin}{2\ccwd}\setlength{\rightmargin}{2\ccwd}%
+    \setlength{\topsep}{7pt}\setlength{\parsep}{0pt}}%
+  \item\relax\zihao{-5}\noindent{\heiti 摘\quad 要}\quad\ignorespaces
+}{\end{list}}
+\makeatother
+\newcommand{\keywords}[1]{\par\medskip\noindent{\heiti 关键词}\quad #1}
+
+% 图题置下，表题置上。浮动体、定理与公式均由 LaTeX 统一管理。
+\DeclareCaptionFont{cncaption}{\zihao{-5}}
+\DeclareCaptionFont{cnlabel}{\heiti}
+\captionsetup{font=cncaption,format=hang,labelfont=cnlabel,labelsep=quad,skip=5pt}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.88}
+\renewcommand{\bottomfraction}{.82}
+\renewcommand{\textfraction}{.12}
+\renewcommand{\arraystretch}{1.16}
+\newtheoremstyle{cnplain}{5pt}{4pt}{\normalfont}{0pt}{\heiti}{}{1em}{}
+\theoremstyle{cnplain}
+\newtheorem*{proposition}{命题}
+\renewcommand{\proofname}{\upshape\heiti 证明}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\sopt}{s_{\ast}}
+\newcommand{\ez}{\hat{\symbf{z}}}
+\newcommand{\avg}[1]{\left\langle #1\right\rangle}
+\newcommand{\eqn}[1]{式~\eqref{eq:#1}}
+\newcommand{\figref}[1]{图~\ref{fig:#1}}
+\newcommand{\tabref}[1]{表~\ref{tab:#1}}
+
+\begin{document}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt plus 1pt}
+\setlength{\belowdisplayshortskip}{4pt plus 1pt}
+\maketitle
+
+\begin{abstract}
+用一对半径为 $R$、同向通电的共轴圆线圈补偿均匀磁场时，经典间距 $d=R$ 使中心处轴向场的二阶导数为零，却未必能使整个样品上的剩余场均方根最小。本文比较沿轴放置的细棒（半长 $L$）和位于中面的薄圆片（半径 $L$），每次调距后都重新调节电流，使线圈场在中心恰好抵消背景场。当 $L\ll R$ 时，两种样品的最佳间距分居经典值两侧。从 $d=R$ 出发，放入细棒时宜将线圈拉开约 $3L^2/(7R)$，换成圆片则宜靠拢约 $27L^2/(80R)$。当 $L/R=0.30$ 时，圆环积分与有限元计算均表明，优化间距可使细棒和圆片的残差分别降低 $71.42\%$ 和 $74.70\%$。若两种样品共用一个间距，我们以各自在经典间距下的残差为基准，力求使两种残差比中的较大者最小。在经典间距附近，这一极小极大准则给出的唯一最优解仍是 $d=R$。
+\keywords{亥姆霍兹线圈；磁场补偿；离轴展开；均方根残差；极小极大}
+\end{abstract}
+
+\section{引言}\label{sec:intro}
+教材在推导亥姆霍兹条件后，举出了用线圈抵消地磁场的例子\cite{ye2018}。将一根细棒放在线圈轴上，调节电流使棒的中心恰好处于零场，两个端点仍有剩余磁场。若想让整根棒上残留的磁场尽量小，两个线圈应该拉开还是靠拢？若换成平行于线圈的薄圆片呢？
+
+Rudd 与 Craig\cite{rudd1968}以及 Nieves 等\cite{nieves2019}研究了给定场偏差上限时，怎样调距才能扩大均匀区。莫云飞等\cite{mo2021}比较了不同间距下的三维均匀区。Bi 等\cite{bi2025}对给定区域采用场的标准差与均值之比衡量均匀性。对于磁场补偿，还需要计入样品平均场偏离目标场的部分。本文固定取样区域，以相对于目标场的均方根残差为判据，先求两种样品各自的最优间距，再讨论二者共用一套装置时如何取舍。
+
+\section{物理模型与补偿效果的度量}\label{sec:model}
+
+\subsection{两种样品的最远点到中心等距}\label{subsec:geometry}
+取公共轴为 $z$ 轴，两环中心的中点为原点 $O$。半径均为 $R$、各有 $N$ 匝的理想细圆线圈位于 $z=\pm d/2$，通以同向等大电流。细棒沿轴放置，圆片位于中间平面。两种样品的最远点到 $O$ 的距离均为 $L$（\figref{model}）。忽略棒的横截面、圆片厚度和样品对磁场的扰动。
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{model.pdf}
+  \caption{两种取样区域。实线和虚线分别表示线圈的前、后半圈，箭头表示电流方向。尺寸未按比例绘制。}\label{fig:model}
+\end{figure}
+
+\Needspace{9\baselineskip}
+\subsection{中心补偿条件与空间平均}\label{subsec:normalization}
+设样品处的背景场为均匀场 $-B_E\ez$，其中 $B_E>0$。记 $s=d/R$、$\eps=L/R$ 及 $D=1+s^2/4$。以下 $B_z(\rho,z)$ 表示线圈产生的磁感应强度的轴向分量，$\rho$ 为到轴线的距离。由圆电流的轴向场公式，线圈中心场为
+\begin{equation}\label{eq:center}
+ B_z(0,0)=\frac{\mu_0 NIR^2}{(R^2+d^2/4)^{3/2}}
+          =\frac{\mu_0 NI}{R D^{3/2}}.
+\end{equation}
+若电流固定，间距变化还会改变中心处的补偿程度。为单独考察空间分布的影响，每次调节 $d$ 后都将电流调至 $I(s)=B_ER D^{3/2}/(\mu_0 N)$，从而保持 $B_z(0,0)=B_E$。
+
+设 $\symbf{B}$ 为线圈场。我们用整个样品上剩余场的均方根除以 $B_E$，定义相对均方根残差
+\begin{equation}\label{eq:rms}
+ \eta(s)=\frac{\sqrt{\avg{|\symbf{B}-B_E\ez|^2}}}{B_E}.
+\end{equation}
+尖括号表示在样品上取平均。先平方再平均，可避免不同位置的过补偿与欠补偿相互抵消。
+
+轴线上的横向场因旋转对称性消失。在 $z=0$ 的中间平面，两个线圈的径向场又恰好等大反向。因此对这两种样品，只需计算带符号的相对偏差 $e(\rho,z)=B_z(\rho,z)/B_E-1$。由对称性，在细棒上取线平均，在圆片上取面积平均，得到
+\begin{equation}\label{eq:averages}
+ \eta_{\text{棒}}^2=\frac1L\int_0^L e(0,z)^2\,\dd z,\qquad
+ \eta_{\text{片}}^2=\frac2{L^2}\int_0^L e(\rho,0)^2\,\rho\,\dd\rho .
+\end{equation}
+圆片外侧的等宽圆环面积更大，在第二个积分中占有更大的权重。对两种样品，都有
+\[
+ \eta^2=\underbrace{\avg{(e-\avg{e})^2}}_{\text{样品内偏差的方差}}
+ +\underbrace{\avg{e}^2}_{\text{平均偏差的平方}} .
+\]
+中心精确补偿只要求 $e(0,0)=0$，并不保证 $\avg{e}=0$。因此，单看标准差会漏掉第二项。
+
+若把两线圈拉得足够远，磁场变化的空间尺度就会远大于样品尺寸，样品上的场也趋于均匀。不过，由\eqn{center} 可知，此时维持中心补偿所需的电流随 $s^3$ 增长。因此，本文只考察经典间距附近的小幅调节（$0.90\le s\le1.10$），将相对均方根残差 $\eta$ 取局部极小值时的间距记为 $d_*$。
+
+\section{样品形状对最佳间距的影响}\label{sec:shape}
+
+\subsection{轴向场的二次项与四次项}\label{subsec:axis}
+令 $\xi=z/R$。将两线圈的轴向场相加，用\eqn{center} 消去电流，得到归一化轴向场
+\begin{equation}\label{eq:axis}
+ f(\xi;s)=\frac{B_z(0,z)}{B_E}=\frac{D^{3/2}}{2}
+ \left\{\frac1{[1+(\xi-s/2)^2]^{3/2}}+
+        \frac1{[1+(\xi+s/2)^2]^{3/2}}\right\}.
+\end{equation}
+把乘入归一化因子后的两项分别写成 $(1+(\xi^2\pm s\xi)/D)^{-3/2}$ 后作二项式展开。相加时奇次项相消，二次项系数为 $-3/(2D)+15s^2/(8D^2)$。同样收集四次项系数，整理得
+\begin{equation}\label{eq:taylor}
+\begin{aligned}
+ f(\xi;s)&=1+A_2(s)\xi^2+A_4(s)\xi^4+\mathcal{O}(\xi^6),\\
+ A_2(s)&=\frac{3(s^2-1)}{2D^2},\qquad
+ A_4(s)=\frac{15(s^4-6s^2+2)}{16D^4}.
+\end{aligned}
+\end{equation}
+令 $A_2=0$ 即得 $s=1$。此时 $A_4(1)=-144/125<0$，说明从中心沿轴向稍稍移开，线圈场便弱于背景场。以端点为例，$e(0,\pm L)=-(144/125)\eps^4+\mathcal{O}(\eps^6)$。若将线圈略微拉开，$A_2$ 变为正值，便有可能减小这一偏差。
+
+\Needspace{9\baselineskip}
+\subsection{同一次调距在轴上和中面上产生相反的影响}\label{subsec:offaxis}
+圆片上的点偏离了轴线。若直接对每个点重新计算圆环的磁场，很难看出它与轴上场有什么联系。利用中心区域内磁场满足的方程，可以从\eqn{axis} 直接推得离轴场的展开式\cite{jackson1999}。
+
+记 $y=\rho/R$，$b(\xi,y;s)=B_z(Ry,R\xi)/B_E$。在无电流、磁导率恒定的区域内，$\nabla\times\symbf{B}=0$，$\nabla\cdot\symbf{B}=0$，故 $\nabla^2\symbf{B}=0$。由轴对称性，$b$ 满足
+\begin{equation}\label{eq:laplace}
+ \frac{\partial^2 b}{\partial \xi^2}
+   +\frac1y\frac{\partial}{\partial y}\left(y\frac{\partial b}{\partial y}\right)=0 .
+\end{equation}
+将 $b$ 沿任一直径延拓，轴对称性保证它在轴线两侧等距离处取值相同。暂略参数 $s$，在轴线附近作偶次展开，设
+$b=f(\xi)+b_2(\xi)y^2+b_4(\xi)y^4+\mathcal{O}(y^6)$。
+将它代入\eqn{laplace}，利用径向算子作用于 $y^{2j}$ 的结果为 $4j^2 y^{2j-2}$，比较常数项和 $y^2$ 项，得到
+\begin{equation}\label{eq:recurrence}
+ f''+4b_2=0,\qquad b_2''+16b_4=0
+ \quad\Longrightarrow\quad
+ b_2=-\frac14f'',\qquad b_4=\frac1{64}f^{(4)} .
+\end{equation}
+撇号表示对 $\xi$ 求导。取 $\xi=0$，由\eqn{taylor} 知 $f''(0)=2A_2$，$f^{(4)}(0)=24A_4$。细棒与圆片上的偏差分别为
+\begin{equation}\label{eq:deviations}
+ \begin{aligned}
+ e(0,z)&=A_2 \xi^2+A_4 \xi^4+\mathcal{O}(\xi^6),\\
+ e(\rho,0)&=-\frac12 A_2 y^2+\frac38 A_4 y^4+\mathcal{O}(y^6).
+ \end{aligned}
+\end{equation}
+
+这两行揭示了调距方向的差别。在 $s=1$ 时，轴上和中面上的四次项均为负，因而棒的两端和圆片边缘都欠补偿。若增大间距，$A_2$ 变正，细棒上新增的二次项可以抵消一部分负偏差，圆片上的二次项却使负偏差进一步增大。要改善圆片上的补偿，就应减小间距。
+
+\subsection{两种样品的最佳间距}\label{subsec:optimum}
+间距应该改变多少？令 $\delta=s-1$，在经典间距附近展开\eqn{taylor} 的系数，
+\begin{equation}\label{eq:expansion}
+ A_2(1+\delta)=p\delta+\mathcal{O}(\delta^2),\qquad
+ A_4(1+\delta)=c+\mathcal{O}(\delta),\qquad
+ p=\frac{48}{25},\quad c=-\frac{144}{125}.
+\end{equation}
+在离中心约 $L$ 处，原有偏差为 $\eps^4$ 量级，调距产生的二次项为 $\delta\eps^2$ 量级。要让二者相当，应取 $\delta=k\eps^2$，其中 $k$ 待定。引入到中心的相对距离 $u$，则\eqn{deviations} 的两行可统一写成
+\begin{equation}\label{eq:local}
+ e=\eps^4(Pku^2+Qu^4)+\mathcal{O}(\eps^6),\qquad 0\le u\le1 .
+\end{equation}
+在 $0\le u\le1$ 上，细棒中长度为 $L\,\dd u$ 的一小段占半棒的比例为 $\dd u$，圆片中相应圆环的面积占比则为 $2u\,\dd u$。据此得到归一化权重 $w(u)$（\tabref{weights}）。
+
+\begin{table}[!htbp]
+  \centering\zihao{-5}
+  \caption{两种样品的相对位置、场展开系数与积分权重}\label{tab:weights}
+  \begin{tabular*}{.86\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
+    \toprule
+    样品 & $u$ & $P$ & $Q$ & $w(u)$ \\
+    \midrule
+    轴向细棒 & $|z|/L$ & $p$ & $c$ & $1$ \\
+    中面薄圆片 & $\rho/L$ & $-p/2$ & $3c/8$ & $2u$ \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+为便于同时求两种样品的均方根，记
+\begin{equation}\label{eq:moments}
+ m_j=\int_0^1 u^j w(u)\,\dd u
+ =\begin{cases}1/(j+1),&\text{细棒},\\2/(j+2),&\text{圆片}.\end{cases}
+\end{equation}
+
+\Needspace{8\baselineskip}
+将\eqn{local} 平方，按\eqn{moments} 的权重逐项积分，得到关于调距参数 $k$ 的函数
+\begin{equation}\label{eq:mean-square}
+ \frac{\eta^2}{\eps^8}=P^2m_4 k^2+2PQm_6 k+Q^2m_8+\mathcal{O}(\eps^2).
+\end{equation}
+右端主项是关于 $k$ 的二次函数，因 $P^2m_4>0$，它在下列位置取得极小值
+\begin{equation}\label{eq:minimizer}
+ k_0=-\frac{Q}{P}\frac{m_6}{m_4}.
+\end{equation}
+高阶项会使最优点偏离 $k_0$ 多远？由于中心附近的磁场是解析的，\eqn{mean-square} 的余项在 $k_0$ 附近对 $k$ 求导后仍为 $\mathcal{O}(\eps^2)$。主项的二阶导数 $2P^2m_4$ 严格为正，因而可对驻点方程应用隐函数定理。当 $\eps$ 足够小时，$k_0$ 附近有唯一的局部极小点 $k_*=k_0+\mathcal{O}(\eps^2)$。
+
+细棒和圆片的 $m_6/m_4$ 分别为 $5/7$ 和 $3/4$。代入\eqn{minimizer}，由 $s=1+k\eps^2$ 得
+\begin{equation}\label{eq:spacing}
+ \setlength{\fboxsep}{5pt}
+ \boxed{\begin{aligned}
+ \frac{d_{*,\text{棒}}}{R}&=1+\frac37\left(\frac LR\right)^2+\mathcal{O}\!\left((L/R)^4\right),\\[2pt]
+ \frac{d_{*,\text{片}}}{R}&=1-\frac{27}{80}\left(\frac LR\right)^2+\mathcal{O}\!\left((L/R)^4\right).
+ \end{aligned}}
+\end{equation}
+
+\subsection{剩余场能减小多少}\label{subsec:residual}
+令 $\sopt=d_*/R$。将 $k_0$ 代回\eqn{mean-square}，与经典间距 $k=0$ 时的结果相除再开方，得
+\begin{equation}\label{eq:reduction}
+ \frac{\eta(\sopt)}{\eta(1)}
+ =\sqrt{1-\frac{m_6^2}{m_4 m_8}}+\mathcal{O}(\eps^2)
+ =
+ \begin{cases}
+ 2/7+\mathcal{O}(\eps^2),&\text{细棒},\\
+ 1/4+\mathcal{O}(\eps^2),&\text{圆片}.
+ \end{cases}
+\end{equation}
+调距前后的 $\eta$ 都是 $\eps^4$ 量级。因此，虽然残差的相对降幅很大，以特斯拉计的改善量却随样品缩小而迅速减小。
+
+从偏差的空间分布也能看出调距的作用。优化后，\eqn{local} 化为
+\begin{equation}\label{eq:roots}
+ e_* = Q\eps^4u^2\left(u^2-\frac{m_6}{m_4}\right)+\mathcal{O}(\eps^6).
+\end{equation}
+由此可见，优化后除中心外，棒上在 $|z|/L\simeq\sqrt{5/7}$ 处、圆片上在 $\rho/L\simeq\sqrt{3/4}$ 处还有零点。这些零点以内略有过补偿，外侧仍然欠补偿。$L/R=0.30$ 时，数值解中的零点分别在 $0.841L$ 和 $0.869L$ 处（\figref{profiles}）。
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{profiles.pdf}
+  \caption{有限元计算的轴向偏差 $e$（$L/R=0.30$）。横轴从样品中心延伸至外缘，空心圆标出非中心零点。正值为过补偿，负值为欠补偿。两图纵轴刻度不同，$1\,\mathrm{ppm}$ 表示背景场的百万分之一。}\label{fig:profiles}
+\end{figure}
+
+\clearpage
+\section{间距的调节范围与两种样品的折中}\label{sec:compromise}
+
+\subsection{若只要求残差减半，线圈可以放在哪里？}\label{subsec:range}
+以各自在经典间距下的残差为基准，记 $F_i(s)=\eta_i(s)/\eta_i(1)$，下标 $i$ 区分棒与片。用 $k_i$ 和 $q_i$ 分别表示\eqn{minimizer} 的系数和\eqn{reduction} 的极限残差比。将\eqn{mean-square} 配方并用 $k=0$ 时的值归一化，得
+\begin{equation}\label{eq:completed}
+ F_i(1+k\eps^2)^2=q_i^2+(1-q_i^2)\left(1-\frac{k}{k_i}\right)^2+\mathcal{O}(\eps^2).
+\end{equation}
+残差至少减半即 $F_i\le1/2$。因两种样品的 $q_i$ 均小于 $1/2$，主项取 $1/4$ 时对应两个单根。由隐函数定理，可得最优点两侧的间距比边界
+\begin{equation}\label{eq:interval}
+ s_{i,\pm}=1+\left(k_i\pm |k_i|\sqrt{\frac{1/4-q_i^2}{1-q_i^2}}\right)\eps^2
+ +\mathcal{O}(\eps^4).
+\end{equation}
+根号内的量分别为 $11/60$ 和 $1/5$。以 $R=100\,\mathrm{mm}$、$L=30\,\mathrm{mm}$ 为例，\tabref{range} 用完整圆环场求根检验这一近似，四个端点的最大偏差约为 $0.13\,\mathrm{mm}$。
+
+\begin{table}[!htbp]
+  \centering\zihao{-5}
+  \caption{残差至少减半时的间距区间（单位为 mm）}\label{tab:range}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+  \toprule
+  样品 & 最优间距（积分） & 二阶近似区间 & 圆环积分区间\\
+  \midrule
+  细棒 & $103.75$ & $[102.21,105.51]$ & $[102.14,105.38]$\\
+  圆片 & $96.88$  & $[95.60,98.32]$   & $[95.51,98.26]$\\
+  \bottomrule
+  \end{tabular*}
+\end{table}
+
+\tabref{range} 中的两段区间互不相交。表中每个间距都对应重新标定后的电流。若要估算固定电流下的装配公差，还需计入中心场随间距的变化。
+
+\subsection{两种样品共用一个间距}\label{subsec:shared}
+为兼顾两种样品，我们采用极小极大准则，让两种残差比中的较大者尽可能小。记
+\begin{equation}\label{eq:minimax}
+ F(s)=\max\{F_{\text{棒}}(s),F_{\text{片}}(s)\}.
+\end{equation}
+\begin{proposition}
+对任意 $0<\eps\le0.30$，$F$ 在 $0.90\le s\le1.10$ 上的唯一最小点为 $s=1$。
+\end{proposition}
+\begin{proof}[\proofname\nopunct]
+由附录~\ref{app:sign}，$s=1$ 时两种样品除中心外都欠补偿。随着 $s$ 增大，各非中心点的偏差在棒上严格增大，在片上严格减小。故 $s<1$ 时棒上欠补偿加重，$F_{\text{棒}}>1$。同理，$s>1$ 时 $F_{\text{片}}>1$。结合 $F(1)=1$ 即得结论。
+\end{proof}
+
+若直接比较 $G(s)=\max\{\eta_{\text{棒}}(s),\eta_{\text{片}}(s)\}$，在 $\eps=0.30$ 时，圆环积分给出 $G(1)=2866.35\,\mathrm{ppm}$，而 $G(1.01)=2171.98\,\mathrm{ppm}$。因此 $d=R$ 不能使 $G$ 最小（\figref{criteria}）。
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=.95\linewidth]{criteria.pdf}
+  \caption{圆环积分（$\eps=0.30$，步长 $0.001$）。方块间隔五步，空心圆为网格最低点，虚线为 $d=R$。}\label{fig:criteria}
+\end{figure}
+
+\clearpage
+\section{数值实验与交叉验证}\label{sec:computation}
+
+\subsection{用未截断的圆环场直接求积}\label{subsec:direct}
+细棒用\eqn{axis} 计算。对于圆片，在中面取观测点 $(\rho,0,0)$。两环的轴向贡献相同，毕奥–萨伐尔公式的叉积给出轴向因子 $R(R-\rho\cos\varphi)\,\dd\varphi$，故
+\begin{equation}\label{eq:integral}
+ b(0,y;s)=\frac{D^{3/2}}{2\pi}\int_0^{2\pi}
+ \frac{1-y\cos\varphi}{(D+y^2-2y\cos\varphi)^{3/2}}\,\dd\varphi,\qquad y=\rho/R .
+\end{equation}
+在 MATLAB R2024a 中，取 $\eps=0.025,0.050,\ldots,0.300$。沿圆环取 $96$ 个等距方位角计算\eqn{integral}，再用 $32$ 点高斯–勒让德求积计算\eqn{averages}。对圆片以 $u^2$ 为积分变量，便可计入面积权重。先在 $0.90\le s\le1.10$ 内按步长 $0.001$ 扫描，再在网格最低点附近求 $\dd\eta^2/\dd s=0$ 的根并检查导数变号。两类节点数同时加倍后，24 组最优间距比的最大变化小于 $10^{-12}$，说明求积精度已满足调距计算的需要。
+
+\subsection{从磁矢势出发的有限元计算}\label{subsec:fem}
+再用有限元法独立求解轴对称磁静态方程。取 $R$、$\mu_0NI/R$ 和 $\mu_0NI$ 为长度、磁场和矢势单位。仍用 $\xi=z/R$、$y=\rho/R$。令环向矢势 $A_\varphi=y\psi$，则
+\begin{equation}\label{eq:potential}
+ B_z=2\psi+y\partial_y\psi,\qquad B_\rho=-y\partial_\xi\psi .
+\end{equation}
+代入安培环路定律的微分形式，得到 $-\nabla\cdot(y^3\nabla\psi)=y^2J_\varphi$，其中 $\nabla$ 作用于平面坐标 $(\xi,y)$，$J_\varphi$ 为以 $NI/R^2$ 为单位的电流密度。利用中面对称性，只在 $0\le \xi,y\le H$ 内放置一个单位环源 $(s/2,1)$。对远端边界为零的光滑检验函数 $v$，分部积分得
+\begin{equation}\label{eq:weak}
+ \int_0^H\!\!\int_0^H y^3\nabla\psi\cdot\nabla v\,\dd \xi\,\dd y=v(s/2,1).
+\end{equation}
+轴上取正则解，中面取 $\partial_\xi\psi=0$，在 $\xi=H$ 或 $y=H$ 处令 $\psi=0$。环源处的场有奇性，取样区与环源相隔一段距离。按环源位置计算所在单元的形函数值分配载荷。对每个 $s$，用数值中心场归一化后再计算\eqn{averages}。
+
+主计算采用五次矩形元（Q5），$H=64$，每向在 $[0,1]$ 以及向外的各倍长区间均分 $20$ 格，共 $490\,000$ 个自由度。利用张量积结构分离两个方向的刚度与质量矩阵。另用 PDE Toolbox 在 $H=32$ 的渐疏网格上装配二次三角元（P2），独立复核 $\eps=0.30$ 的结果。
+
+\begin{table}[!htbp]
+  \centering\zihao{-5}
+  \caption{不同求解方法在 $\eps=0.30$ 时的最优间距比与残差}\label{tab:comparison}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+  \toprule
+  方法 & 自由度 & 棒 $s_\ast$ & 片 $s_\ast$ & 棒（ppm） & 片（ppm）\\
+  \midrule
+  P2 & 6\,400   & 1.032723 & 0.968369 & 807.89 & 419.48\\
+  P2 & 17\,424  & 1.036475 & 0.968726 & 811.85 & 422.64\\
+  P2 & 50\,176  & 1.037287 & 0.968784 & 817.37 & 423.14\\
+  P2 & 153\,664 & 1.037468 & 0.968794 & 818.03 & 423.47\\
+  Q5 & 490\,000 & 1.037541 & 0.968798 & 819.20 & 423.54\\
+  圆环积分 & --- & 1.037541 & 0.968798 & 819.20 & 423.54\\
+  \bottomrule
+  \end{tabular*}
+\end{table}
+
+在 $H=64$ 时，将 Q5 网格由每段 20 格加密至 24 格，\tabref{comparison} 中两个最优间距比的变化均小于 $4\times10^{-10}$。归一化后中心场恒为 1，因此我们用归一化前的场值检验边界截断的影响。保持每段 20 格，在 $s=1$ 时将 $H$ 从 32 依次增至 64 和 128，中心场相对\eqn{center} 的误差绝对值由 $34.94\,\mathrm{ppm}$ 降至 $4.37\,\mathrm{ppm}$ 和 $0.55\,\mathrm{ppm}$。边界距离每加倍一次，误差约减至原来的八分之一。
+
+\clearpage
+\subsection{最优间距的偏移与磁场分布}\label{subsec:results}
+
+\begin{figure}[!hbp]
+  \centering
+  \includegraphics[width=.89\linewidth]{spacing.pdf}
+  \caption{（a）实心点标出两种残差比的极小值，曲线的上包络即\eqn{minimax} 的 $F(s)$。（b）虚线为\eqn{spacing} 的二阶近似，空心点为 Q5 结果。为避免重叠，仅标出 $\eps\ge0.075$ 的点。}\label{fig:spacing}
+\end{figure}
+
+对 12 种尺寸各扫描 200 个非经典间距，圆环积分与 Q5 均未发现两种样品同时改善的情形。两种方法所得 24 组最优间距比的最大绝对差约为 $6.9\times10^{-8}$。取 $\eps\le0.20$ 的八组 Q5 结果，用 $\eps^2,\eps^4,\eps^6$ 对 $\sopt-1$ 作无截距最小二乘拟合，得到细棒和圆片的二次项系数分别为 $0.428571$ 和 $-0.337503$，与\eqn{spacing} 的 $3/7$ 和 $-27/80$ 相符（\figref{spacing}）。
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=.96\linewidth]{field.pdf}
+  \caption{中心子午面上的相对剩余场模长（Q5，$\eps=0.30$）。横轴沿圆片直径，纵轴沿线圈轴。色标按 $\operatorname{arsinh}(\text{残差 ppm}/500)$ 映射，越浅残差越小。白线为 $1000$、$5000\,\mathrm{ppm}$ 等值线。}\label{fig:field}
+\end{figure}
+从\figref{field} 左图到右图，低残差区由沿圆片直径伸展变为沿细棒伸展。取 $R=100\,\mathrm{mm}$、$L=30\,\mathrm{mm}$，圆环积分给出的细棒残差由 $2866.35$ 降至 $819.20\,\mathrm{ppm}$，圆片由 $1674.03$ 降至 $423.54\,\mathrm{ppm}$。若互换最优间距，Q5 算得两者的残差分别增至经典值的 $1.79$ 倍和 $2.11$ 倍。
+
+\section{结论}\label{sec:conclusion}
+在经典间距下，中心处轴向场的二阶导数虽为零，棒端和圆片边缘却都因负的四次项而欠补偿。调距引入的二次项在轴上和中面反号，因而细棒宜拉开线圈，圆片宜靠拢。两种样品共用一个间距时，从 $d=R$ 向任一侧微调都会使其中一种样品的残差增大。因此，按\eqn{minimax} 的极小极大准则，经典间距仍是唯一的最优折中。
+
+本文把线圈视为细圆环，假定样品居中且不扰动磁场。若计及细棒的横截面和圆片的厚度，则需同时考虑轴向和径向分量，对剩余磁感应强度的模平方作体积平均。实际绕组分布、中心校准偏差和背景场梯度会怎样改变调距收益，有待实验检验。
+
+\clearpage
+\appendix
+\ctexset{section/name={附录~,}}
+\section{有限尺寸下偏差符号的证明}\label{app:sign}
+\begingroup\zihao{-5}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+为核对第~\ref{subsec:shared}~节所用的偏差及其导数的符号，固定 $0<t\le0.30$，其中 $t$ 在棒上取 $|\xi|$，在片上取 $y$。下文的撇号表示对 $s$ 求导。
+
+记 $A_{2m}$ 为\eqn{axis} 中 $\xi^{2m}$ 的系数。将\eqn{recurrence} 的递推继续下去，令 $h_m=\binom{2m}{m}/4^m$，得
+\begin{equation}\label{eq:series}
+ e_{\text{棒}}=\sum_{m\ge1} A_{2m}t^{2m},\qquad
+ e_{\text{片}}=\sum_{m\ge1}(-1)^m h_m A_{2m}t^{2m}.
+\end{equation}
+这是因为每作一次径向递推，前一系数要对 $\xi$ 求两次导数，再乘以 $-1/(4m^2)$。\eqn{integral} 分母中二次式关于复变量 $y$ 的根模长均为 $\sqrt D$，故上述中面展开在所用范围内收敛。
+
+\subsection{系数及其导数的统一界}\label{subsec:coefficients}
+令 $w=(s/2+\mathrm i)^{-1}$。\eqn{axis} 的一项除去系数 $1/2$ 后为
+$(1-wt)^{-3/2}(1-\bar w t)^{-3/2}$，另一项以 $-t$ 代替 $t$。两者平均保留偶次幂。因 $|w|=D^{-1/2}$，二项式卷积的绝对值可用 $(1-t)^{-3}$ 的系数 $M_m=\binom{2m+2}{2}$ 控制。又 $w'=-w^2/2$，故每个 $w^j\bar w^{2m-j}$ 的导数模长至多为 $m|w|^{2m+1}$。因此
+\begin{equation}\label{eq:bounds}
+ |A_{2m}|\le M_m D^{-m},\qquad
+ |A'_{2m}|\le m M_m D^{-m-1/2}.
+\end{equation}
+乘以 $t^{2m}$ 后两上界都可求和且一致收敛，允许逐项求导。
+
+\subsection{首项决定符号}\label{subsec:sign}
+在 $s=1$ 时 $A_2=0$，$A_4=-144/125$，由二项式展开得 $A_6=19712/15625$。棒的偏差除以 $t^4$ 后，四次项以外各项的绝对值之和满足
+\[
+ |A_6|\,0.09 + \sum_{m\ge4}\frac{M_m\,0.09^{m-2}}{1.25^m}
+ \le |A_6|\,0.09+\frac{45\cdot0.09^2}{1.25^4(1-0.106)}<0.29.
+\]
+这里从 $m=4$ 起相邻上界之比不超过 $0.106$。又 $h_m$ 递减，片的余项界至多为此界的 $h_2$ 倍，而四次项也乘以 $h_2$。故两者的偏差均为负。
+
+在 $0.90\le s\le1.10$ 内，$1.20<D<1.31$。由\eqn{taylor} 直接求导，
+\[
+ A'_2=\frac{3s(6-s^2)}{4D^3}>1.43,\qquad
+ |A'_4|=\frac{15s(16-13s^2+s^4)}{16D^5}<2.55 .
+\]
+棒上 $\partial_s e/t^2$ 除 $A'_2$ 外各项的绝对值之和至多为
+\[
+ 2.55\cdot0.09+\sum_{m\ge3}\frac{m M_m\,0.09^{m-1}}{1.20^{m+1/2}}
+ \le 2.55\cdot0.09+\frac{84\cdot0.09^2}{1.20^{7/2}(1-0.161)}<0.66 .
+\]
+这里从 $m=3$ 起相邻上界之比不超过 $0.161$。片上首项为 $-h_1 A'_2$，余项界也至多乘以 $h_1$。因此棒上导数为正，片上导数为负，命题所需的符号均已证得。\hfill\qedsymbol
+\endgroup
+
+\FloatBarrier
+\begingroup
+  \renewcommand{\bibsection}{\section*{参考文献}\addcontentsline{toc}{section}{参考文献}}
+  \renewcommand{\bibfont}{\zihao{-5}\linespread{1.15}\selectfont\raggedright}
+  \setlength{\bibsep}{3pt plus 1pt}
+  \def\UrlBreakPenalty{10000}\def\UrlBigBreakPenalty{10000}
+  \bibliographystyle{gbt7714-numerical}
+  \bibliography{references}
+\endgroup
+\end{document}
